@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  /* Texto */
+  --color-tinta: #25153d;
+  --color-tinta-suave: #5b4a75;
+  --color-apagado: #7a6c90;
+  /* Superficies */
+  --color-linea: #e5dff1;
+  --color-fondo: #f6f3fc;
+  --color-papel: #ffffff;
+  /* Marca Vito Store: el violeta del logo */
+  --color-marca: #5c24b3;
+  --color-marca-oscura: #4a1c93;
+  --color-marca-clara: #efe8fc;
+  /* El rosa del logo, sobre violeta oscuro */
+  --color-acento: #f5a3c7;
+  --color-negro: #280f4a;
+  /* Estados */
+  --color-ok: #16794a;
+  --color-ok-claro: #e3f4ea;
+  --color-alerta: #a85208;
+  --color-alerta-claro: #fdf0df;
+  --color-error: #c0362c;
+  --color-error-claro: #fdeceb;
+}
+
+html[data-theme="claro"] {
+  color-scheme: light;
+}
+
+body {
+  background: #f6f3fc;
+  color: var(--color-tinta);
+  font-feature-settings: 'cv11';
+  background-image: radial-gradient(ellipse at 75% -20%, rgb(101 31 208 / 12%), transparent 34rem);
+}
+
+/* Sistema visual Vito Store: violeta y rosa del logo, con grises lavanda. */
+::selection { background: #ddcbfa; color: #280f4a; }
+
+main :is(input, select, textarea) { transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease; }
+main :is(input, select, textarea):hover:not(:focus):not(:disabled) { border-color: #c4a8ef; }
+main :is(table) { border-collapse: separate; border-spacing: 0; }
+main thead th { letter-spacing: .045em; text-transform: uppercase; }
+main tbody tr:last-child > td { border-bottom: 0; }
+main tbody tr:hover > td { transition: background-color .14s ease; }
+main a { text-underline-offset: 3px; }
+
+.brand-sidebar {
+  background: linear-gradient(180deg, #3d136b 0%, #280f4a 100%);
+  border-color: rgb(255 255 255 / 9%);
+  color: #f8f3ff;
+}
+.brand-sidebar .nav-link { color: #dac9f2; }
+.brand-sidebar .nav-link:hover { background: rgb(255 255 255 / 8%); color: #fff; }
+.brand-sidebar .nav-link[aria-current="page"] { background: #5e239a; color: #fff; box-shadow: inset 3px 0 #f5a3c7; }
+.brand-sidebar .nav-section { color: #b49ad6; letter-spacing: .11em; text-transform: uppercase; }
+.brand-sidebar .nav-divider { border-color: rgb(255 255 255 / 12%); }
+.brand-sidebar .nav-user { background: rgb(255 255 255 / 8%); }
+
+.brand-sidebar .nav-user .text-apagado { color: #c1aadf; }
+.brand-sidebar .nav-logout { color: #dac9f2; }
+.brand-sidebar .nav-logout:hover { background: rgb(255 255 255 / 10%); color: white; }
+.brand-sidebar .theme-select { border-color: rgb(255 255 255 / 14%); background-color: rgb(255 255 255 / 7%); color: #f8f3ff; }
+
+html[data-theme="oscuro"] {
+  color-scheme: dark;
+  --color-tinta: #efe8f8;
+  --color-tinta-suave: #c5b6dc;
+  --color-apagado: #a18fbb;
+  --color-linea: #402e56;
+  --color-fondo: #1d122a;
+  --color-papel: #271a38;
+  --color-marca: #bd8eff;
+  --color-marca-oscura: #d3b3ff;
+  --color-marca-clara: #3b225c;
+  --color-ok: #71c794;
+  --color-ok-claro: #203d2c;
+  --color-alerta: #f0b563;
+  --color-alerta-claro: #48351e;
+  --color-error: #ff9487;
+  --color-error-claro: #4c2926;
+}
+html[data-theme="oscuro"] body {
+  background: #1c102a;
+  background-image: radial-gradient(ellipse at 75% -20%, rgb(101 31 208 / 14%), transparent 34rem);
+}
+html[data-theme="oscuro"] ::selection { background: #5e2f96; color: #f5eeff; }
+html[data-theme="oscuro"] main :is(input, select, textarea):hover:not(:focus):not(:disabled) { border-color: #6d4a9e; }
+html[data-theme="oscuro"] .brand-sidebar {
+  background: linear-gradient(180deg, #200d35 0%, #190a29 100%);
+}
+html[data-theme="oscuro"] .brand-sidebar .nav-link[aria-current="page"] { background: #5e239a; color: #fff; box-shadow: inset 3px 0 #f5a3c7; }
+html[data-theme="oscuro"] .brand-sidebar .theme-select { border-color: rgb(255 255 255 / 14%); background-color: rgb(255 255 255 / 7%); color: #f2f5f1; }
+html[data-theme="oscuro"] :is(.bg-marca, .bg-marca-oscura).text-white { color: #1d0b33; }
+
+@media (hover: hover) {
+  button, [role="button"] { transition: background-color .16s ease, color .16s ease, border-color .16s ease, transform .12s ease; }
+  button:active, [role="button"]:active { transform: translateY(1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Números alineados en tablas de precios y stock. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-marca);
+  outline-offset: 2px;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+  .zona-etiquetas > div {
+    outline: none !important;
+  }
+}
