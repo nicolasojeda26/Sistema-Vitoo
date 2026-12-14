@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from 'react'
 import Link from 'next/link'
+import { BotonCamara } from '@/components/escaner-camara'
 import { Aviso, Boton, Campo, Etiqueta, Input, Select, Tarjeta, TituloTarjeta, tablaCls as t } from '@/components/ui'
 import { formatoEntero, formatoPesos } from '@/lib/formato'
 import { buscarProducto, confirmarOperacion, stockEn, type ProductoLinea } from './actions'
@@ -96,7 +97,7 @@ export function OperacionStock({
   const esRecuento = tipo === 'ajuste' && motivo === 'Recuento'
   const resta = tipo === 'ajuste' && (motivo === 'Rotura' || motivo === 'Pérdida o robo')
 
-  function agregar(p: ProductoLinea) {
+  function agregar(p: ProductoLinea, enfocar = true) {
     if (demora.current) clearTimeout(demora.current)
     pedido.current++
     setError(null)
@@ -115,7 +116,18 @@ export function OperacionStock({
       if (i >= 0) return ls
       return [{ ...p, cantidad: esRecuento ? String(Math.max(p.stock, 0)) : '1' }, ...ls]
     })
-    escaner.current?.focus()
+    if (enfocar) escaner.current?.focus()
+  }
+
+  /** Lo que lee la cámara del celular: suma una unidad, como el lector. */
+  async function desdeCamara(codigo: string): Promise<string | null> {
+    const r = await buscarProducto(codigo, Number(depositoId) || null)
+    if (r.exacto) {
+      agregar(r.exacto, false)
+      return r.exacto.nombre
+    }
+    setNoEncontrado(codigo)
+    return null
   }
 
   /** Desde la grilla: suma cantidades (en recuento, reemplaza por lo contado). */
@@ -302,6 +314,7 @@ export function OperacionStock({
               Cargar por talle y color
             </button>
           </div>
+          <div className="flex gap-2">
           <input
             id="escaner"
             ref={escaner}
@@ -318,8 +331,10 @@ export function OperacionStock({
             autoFocus
             autoComplete="off"
             placeholder="Código de barras o nombre"
-            className="h-14 w-full rounded-xl border border-linea bg-fondo px-4 font-mono text-lg placeholder:font-sans placeholder:text-base placeholder:text-apagado focus:border-marca focus:bg-papel focus:outline-none focus:ring-4 focus:ring-marca/10"
+            className="h-14 min-w-0 flex-1 rounded-xl border border-linea bg-fondo px-4 font-mono text-lg placeholder:font-sans placeholder:text-base placeholder:text-apagado focus:border-marca focus:bg-papel focus:outline-none focus:ring-4 focus:ring-marca/10"
           />
+          <BotonCamara onCodigo={desdeCamara} titulo={esRecuento ? 'Contar con la cámara' : 'Escanear con la cámara'} />
+          </div>
           {sugerencias.length > 0 && busqueda && (
             <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-linea bg-papel shadow-lg" role="listbox">
               {sugerencias.map((p) => (

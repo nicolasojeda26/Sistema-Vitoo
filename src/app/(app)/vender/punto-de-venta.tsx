@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { Aviso, Etiqueta } from '@/components/ui'
+import { BotonCamara } from '@/components/escaner-camara'
 import { formatoPesos } from '@/lib/formato'
 import { parseNumero } from '@/lib/numeros'
 import { aPesos, calcularVenta, descuentoEfectivo, FORMAS_PRECIO, precioSegunForma, type DescuentosPago, type FormaPrecio } from '@/lib/venta-calculo'
@@ -182,7 +183,7 @@ export function PuntoDeVenta({
 
   const enfocar = () => setTimeout(() => escaner.current?.focus(), 0)
 
-  function agregar(p: ProductoVenta, cant = 1) {
+  function agregar(p: ProductoVenta, cant = 1, foco = true) {
     setAviso(!p.servicio && p.stock <= 0 ? { tipo: 'alerta', texto: `Ojo: "${p.nombre}" figura sin stock. Se vende igual.` } : null)
     setSugerencias([])
     setBusqueda('')
@@ -198,7 +199,26 @@ export function PuntoDeVenta({
     })
     // Precio libre: el cursor va al importe; si no, queda listo para el próximo escaneo.
     if (p.precio_libre) setTimeout(() => importes.current.get(p.id)?.focus(), 30)
-    else enfocar()
+    else if (foco) enfocar()
+  }
+
+  /** Lo que lee la cámara del celular: suma una unidad, como el lector. */
+  async function desdeCamara(codigo: string): Promise<string | null> {
+    let r: { exacto?: ProductoVenta }
+    if (indice) r = buscarLocal(indice, codigo)
+    else {
+      try {
+        r = await buscarParaVender(codigo)
+      } catch {
+        r = {}
+      }
+    }
+    if (!r.exacto) {
+      setAviso({ tipo: 'error', texto: `No hay ningún producto con «${codigo}».` })
+      return null
+    }
+    agregar(r.exacto, 1, false)
+    return r.exacto.nombre
   }
 
   async function buscar(entrada: string, enter: boolean) {
@@ -389,7 +409,7 @@ export function PuntoDeVenta({
       <div className="flex min-h-0 flex-1">
         {/* Izquierda: escáner, lista y total */}
         <section className={`min-w-0 flex-1 flex-col p-2 sm:p-3 ${verProductos ? 'hidden lg:flex' : 'flex'}`}>
-          <div className="relative">
+          <div className="relative flex gap-2">
             <input
               ref={escaner}
               value={busqueda}
@@ -423,10 +443,11 @@ export function PuntoDeVenta({
               autoComplete="off"
               aria-label="Escanear producto"
               placeholder="Pasá el código por el lector o buscá por nombre (3*código = 3 unidades)"
-              className="h-14 w-full rounded-lg border-2 border-marca/40 bg-papel px-4 font-mono text-xl placeholder:font-sans placeholder:text-sm placeholder:text-apagado focus:border-marca focus:outline-none focus:ring-4 focus:ring-marca/10"
+              className="h-14 min-w-0 flex-1 rounded-lg border-2 border-marca/40 bg-papel px-4 font-mono text-xl placeholder:font-sans placeholder:text-sm placeholder:text-apagado focus:border-marca focus:outline-none focus:ring-4 focus:ring-marca/10"
             />
+            <BotonCamara onCodigo={desdeCamara} />
             {sugerencias.length > 0 && busqueda && (
-              <ul className="absolute z-10 mt-1 max-h-[60vh] w-full overflow-y-auto rounded-lg border border-linea bg-papel shadow-lg">
+              <ul className="absolute top-full z-10 mt-1 max-h-[60vh] w-full overflow-y-auto rounded-lg border border-linea bg-papel shadow-lg">
                 {sugerencias.map((p) => (
                   <li key={p.id}>
                     <button onClick={() => agregar(p)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-marca-clara">
