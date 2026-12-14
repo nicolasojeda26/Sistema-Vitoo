@@ -19,14 +19,13 @@ export async function leerDeLaWeb(): Promise<LecturaWeb | { error: string }> {
   }
 }
 
-const Variante = z.object({ talle: z.string().max(30).nullable(), color: z.string().max(30).nullable(), orden: z.number().int() })
+const Variante = z.object({ talle: z.string().max(30).nullable(), color: z.string().max(30).nullable(), orden: z.number().int(), cantidad: z.number().int().min(0).max(1e6).nullable() })
 const Fila = z.object({
   fila: z.number().int(),
   webId: z.string().trim().min(1).max(40),
   nombre: z.string().trim().min(1).max(150),
   categoria: z.string().trim().max(60).nullable(),
   precio: z.number().nonnegative().max(1e10),
-  cantidad: z.number().int().min(0).max(1e6).nullable(),
   hayStock: z.boolean(),
   variantes: z.array(Variante).min(1).max(60),
 })

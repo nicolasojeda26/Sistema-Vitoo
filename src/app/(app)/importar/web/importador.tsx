@@ -79,7 +79,7 @@ export function ImportadorWeb({
   }
 
   const variantes = lectura?.filas.reduce((a, f) => a + f.variantes.length, 0) ?? 0
-  const conTalles = lectura?.filas.filter((f) => f.variantes.length > 1).length ?? 0
+  const aContar = lectura?.filas.reduce((a, f) => a + f.variantes.filter((v) => v.cantidad === null).length, 0) ?? 0
   const sinPrecio = lectura?.filas.filter((f) => !f.precio).length ?? 0
 
   return (
@@ -122,7 +122,7 @@ export function ImportadorWeb({
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Dato titulo="Productos" valor={formatoEntero(lectura.filas.length)} />
               <Dato titulo="Códigos de barras" valor={formatoEntero(variantes)} ayuda="Uno por talle y color" />
-              <Dato titulo="Con varios talles o colores" valor={formatoEntero(conTalles)} ayuda="Su stock se cuenta después" />
+              <Dato titulo="Sin cantidad" valor={formatoEntero(aContar)} ayuda="Quedan en 0 para contar" />
               <Dato titulo="Sin precio" valor={formatoEntero(sinPrecio)} />
             </dl>
             <div className="overflow-x-auto rounded-xl border border-linea">
@@ -150,7 +150,7 @@ export function ImportadorWeb({
                           : f.variantes.map((v) => [v.color, v.talle].filter(Boolean).join(' ')).join(' · ')}
                       </td>
                       <td className="num px-3 py-1.5 text-right">{formatoPesos(f.precio)}</td>
-                      <td className="num px-3 py-1.5 text-right">{f.variantes.length === 1 ? (f.cantidad ?? 0) : 'A contar'}</td>
+                      <td className="num px-3 py-1.5 text-right">{f.variantes.some((v) => v.cantidad !== null) ? f.variantes.reduce((s, v) => s + (v.cantidad ?? 0), 0) : 'A contar'}</td>
                     </tr>
                   ))}
                 </tbody>

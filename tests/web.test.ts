@@ -11,6 +11,16 @@ const fila = (id: string, nombre: string, cat: string, precio: string, stock: st
   [id, nombre, cat, precio, 'https://x/foto.jpg', stock, talle, color, cant, '', '', '', '', '']
 
 describe('lectura de la planilla de la web', () => {
+  it('junta las filas del mismo ID (una por talle, con su cantidad)', () => {
+    const r = leerCatalogoWeb([
+      fila('7', 'Corpiño push up', 'Corpiños-Tops', '12990', 'SI', '85', '', '3'),
+      fila('7', 'Corpiño push up', 'Corpiños-Tops', '12990', 'SI', '90', '', ''),
+      fila('7', 'Corpiño push up', 'Corpiños-Tops', '12990', 'SI', '95', '', '2'),
+    ])
+    expect(r.filas).toHaveLength(1)
+    expect(r.filas[0].variantes.map((v) => [v.talle, v.cantidad])).toEqual([['85', 3], ['90', null], ['95', 2]])
+    expect(r.avisos).toEqual([])
+  })
   it('lee los precios como la web', () => {
     expect(leerPrecio('18500')).toBe(18500)
     expect(leerPrecio('$ 25.000')).toBe(25000)
@@ -24,6 +34,9 @@ describe('lectura de la planilla de la web', () => {
     expect(leerTalles('85 / 90 / 95')).toEqual(['85', '90', '95'])
     expect(leerTalles('Talle único')).toEqual(['Único'])
     expect(leerTalles('')).toEqual([])
+    expect(leerTalles('M al 2XL')).toEqual(['M', 'L', 'XL', '2XL'])
+    expect(leerTalles('M/L y xl/xxl')).toEqual(['M/L', 'XL/2XL'])
+    expect(leerTalles('36-42')).toEqual(['36-42'])
   })
   it('arma una variante por talle y color, y avisa lo raro', () => {
     const r = leerCatalogoWeb([
@@ -33,13 +46,15 @@ describe('lectura de la planilla de la web', () => {
       fila('', 'Sin ID', 'Varios', '1000', 'NO', '', '', ''),
       fila('2', 'Repetido', 'Varios', '1000', 'SI', '', '', ''),
     ])
-    expect(r.filas.map((f) => [f.webId, f.variantes.length, f.cantidad])).toEqual([
+    expect(r.filas.map((f) => [f.webId, f.variantes.length, f.variantes[0].cantidad])).toEqual([
       ['1', 4, null],
       ['2', 1, 7],
       ['fila-5', 1, null],
     ])
-    expect(r.filas[0].variantes[0]).toEqual({ color: 'Negro', talle: 'S', orden: 1 })
+    expect(r.filas[0].variantes[0]).toEqual({ color: 'Negro', talle: 'S', orden: 1, cantidad: null })
     expect(r.avisos.length).toBe(2)
+    // El ID repetido se suma al artículo «Medias red» (sin talle: no agrega variantes nuevas).
+    expect(r.filas[1].variantes).toHaveLength(1)
   })
 })
 
@@ -99,6 +114,19 @@ describe.skipIf(!url)('traer la web a la caja', () => {
     expect(m).toMatchObject({ nombre: 'Medias de red', precio: 4000 })
     expect(await stockDe('Medias de red')).toBe(5)
     expect((await sql`select count(*)::int as n from articulos`)[0].n).toBe(2)
+  })
+
+  it('carga el stock contado por talle (planilla base, una fila por talle)', async () => {
+    const { filas } = leerCatalogoWeb([
+      fila('7', 'Corpiño push up', 'Corpiños-Tops', '12990', 'SI', '85', '', '3'),
+      fila('7', 'Corpiño push up', 'Corpiños-Tops', '12990', 'SI', '90', '', ''),
+      fila('7', 'Corpiño push up', 'Corpiños-Tops', '12990', 'SI', '95', '', '2'),
+    ])
+    const r = await importarWeb(sql, { filas, depositoId: dep, usuarioId })
+    expect(r).toEqual({ creados: 1, actualizados: 0, variantes: 3, conStock: 2, aContar: 1 })
+    expect(await stockDe('Corpiño push up 85')).toBe(3)
+    expect(await stockDe('Corpiño push up 90')).toBe(0)
+    expect(await stockDe('Corpiño push up 95')).toBe(2)
   })
 
   it('suma los talles nuevos que se agregan en la web', async () => {

@@ -9,16 +9,16 @@ export type ResumenWeb = {
   actualizados: number
   /** Variantes nuevas, cada una con su código de barras. */
   variantes: number
-  /** Variantes nuevas que quedaron con stock (las de un solo talle y color con cantidad en la columna I). */
+  /** Variantes nuevas que quedaron con stock (las que traen su cantidad en la columna I). */
   conStock: number
-  /** Variantes nuevas que quedaron en 0: hay que contarlas (artículos con varios talles o colores). */
+  /** Variantes nuevas que quedaron en 0: hay que contarlas. */
   aContar: number
 }
 
 /**
  * Guarda en la caja los productos de la web. Un producto ya traído se reconoce por el ID de la web
  * y se actualiza: nombre, categoría y precio de todas sus variantes; los talles o colores nuevos se suman.
- * El stock solo se carga en las variantes nuevas (nunca se pisa el que ya lleva la caja).
+ * El stock solo se carga en las variantes nuevas que traen su cantidad (nunca se pisa el que ya lleva la caja).
  */
 export async function importarWeb(sql: Sql, opts: { filas: FilaWeb[]; depositoId: number; usuarioId: number }): Promise<ResumenWeb> {
   const total: ResumenWeb = { creados: 0, actualizados: 0, variantes: 0, conStock: 0, aContar: 0 }
@@ -35,7 +35,6 @@ export async function importarWeb(sql: Sql, opts: { filas: FilaWeb[]; depositoId
         }
         let [a] = await tx<{ id: number; nombre: string; categoria_id: number | null }[]>`
           select id, nombre, categoria_id from articulos where web_id = ${f.webId}`
-        const nuevo = !a
         if (a) {
           ;[a] = await tx<{ id: number; nombre: string; categoria_id: number | null }[]>`
             update articulos set nombre = ${f.nombre}, categoria_id = coalesce(${categoriaId}, categoria_id), activo = true, actualizado = now()
@@ -52,14 +51,19 @@ export async function importarWeb(sql: Sql, opts: { filas: FilaWeb[]; depositoId
         total.variantes += ids.length
         if (f.precio > 0) await tx`update productos set precio = ${f.precio}, actualizado = now() where articulo_id = ${a.id} and precio <> ${f.precio}`
 
-        // Stock inicial: solo si el artículo es nuevo y tiene una sola variante (la columna I no dice cuántas hay de cada talle).
-        const cantidad = nuevo && f.variantes.length === 1 ? (f.cantidad ?? 0) : 0
-        for (const id of ids) {
+        // Stock inicial: solo en las variantes recién creadas que traen su cantidad (nunca se pisa el que lleva la caja).
+        const nuevas = new Set(ids)
+        for (const v of f.variantes) {
+          const [p] = await tx<{ id: number }[]>`
+            select id from productos where articulo_id = ${a.id}
+              and lower(coalesce(color, '')) = lower(${v.color ?? ''}) and lower(coalesce(talle, '')) = lower(${v.talle ?? ''})`
+          if (!p || !nuevas.has(p.id)) continue
+          const cantidad = v.cantidad ?? 0
           if (cantidad > 0) {
-            await tx`insert into stock (producto_id, deposito_id, cantidad) values (${id}, ${opts.depositoId}, ${cantidad})
+            await tx`insert into stock (producto_id, deposito_id, cantidad) values (${p.id}, ${opts.depositoId}, ${cantidad})
                      on conflict (producto_id, deposito_id) do update set cantidad = excluded.cantidad`
             await tx`insert into movimientos_stock (producto_id, deposito_id, cantidad, tipo, motivo, usuario_id)
-                     values (${id}, ${opts.depositoId}, ${cantidad}, 'carga_inicial', 'Traído de la web', ${opts.usuarioId})`
+                     values (${p.id}, ${opts.depositoId}, ${cantidad}, 'carga_inicial', 'Traído de la web', ${opts.usuarioId})`
             total.conStock++
           } else total.aContar++
         }
