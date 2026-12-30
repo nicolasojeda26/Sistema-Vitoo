@@ -8,7 +8,7 @@ import { esEan13 } from '@/lib/codigos'
 import { formatoEntero, formatoPesos } from '@/lib/formato'
 import { buscarProducto, type ProductoLinea } from '../mercaderia/actions'
 
-/** `articulo` y `variante` (talle y color): si están, la etiqueta muestra el nombre del artículo y abajo el talle. */
+/** `articulo`: si está, la etiqueta muestra solo el nombre del artículo (sin el talle); `variante` (talle y color) se ve en la lista. */
 export type LineaEtiqueta = { id: number; codigo: string; nombre: string; precio: number; cantidad: number; articulo?: string | null; variante?: string | null }
 
 const FORMATOS = {
@@ -234,7 +234,6 @@ export function Etiquetas({
                 style={{ width: `${f.ancho}mm`, height: `${f.alto}mm`, breakInside: 'avoid', outline: '0.2mm dashed #ddd' }}
               >
                 <p className={`line-clamp-2 w-full font-semibold leading-tight ${formato === 'termica' ? 'text-[8pt]' : 'text-[9.5pt]'}`}>{l.articulo ?? l.nombre}</p>
-                {l.articulo && l.variante && <p className={`font-bold leading-tight ${formato === 'termica' ? 'text-[8.5pt]' : 'text-[10pt]'}`}>{l.variante}</p>}
                 {conPrecio && <p className="text-[11pt] font-bold leading-tight">{formatoPesos(l.precio)}</p>}
                 <CodigoBarras codigo={l.codigo} alto={formato === 'termica' ? 26 : 34} />
               </div>
