@@ -30,5 +30,10 @@ export function coincide(sql: Sql, texto: string, alias = 'p') {
 /** Orden: primero los que empiezan con lo buscado. */
 export function ordenRelevancia(sql: Sql, texto: string, alias = 'p') {
   const ws = palabras(texto)
-  return sql`(${sql.unsafe(`normalizar(${alias}.nombre)`)} like ${(ws[0] ?? '') + '%'}) desc, lower(${sql.unsafe(`${alias}.nombre`)})`
+  const t = texto.trim()
+  // Números: primero los códigos que terminan en lo escrito (con o sin el dígito final del EAN).
+  const porCodigo = /^\d+$/.test(t)
+    ? sql`(${sql.unsafe(`${alias}.codigo`)} like ${'%' + t} or left(${sql.unsafe(`${alias}.codigo`)}, -1) like ${'%' + t}) desc,`
+    : sql``
+  return sql`${porCodigo} (${sql.unsafe(`normalizar(${alias}.nombre)`)} like ${(ws[0] ?? '') + '%'}) desc, lower(${sql.unsafe(`${alias}.nombre`)})`
 }

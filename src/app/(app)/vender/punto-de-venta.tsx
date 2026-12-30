@@ -442,7 +442,7 @@ export function PuntoDeVenta({
               autoFocus
               autoComplete="off"
               aria-label="Escanear producto"
-              placeholder="Pasá el código por el lector o buscá por nombre (3*código = 3 unidades)"
+              placeholder="Escaneá, o escribí el nombre o el código (3*código = 3 unidades)"
               className="h-14 min-w-0 flex-1 rounded-lg border-2 border-marca/40 bg-papel px-4 font-mono text-xl placeholder:font-sans placeholder:text-sm placeholder:text-apagado focus:border-marca focus:outline-none focus:ring-4 focus:ring-marca/10"
             />
             <BotonCamara onCodigo={desdeCamara} />

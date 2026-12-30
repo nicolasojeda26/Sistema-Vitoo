@@ -145,7 +145,9 @@ export function buscarLocal(indice: Indice, texto: string): { exacto?: ProductoL
   if (!ws.length) return { sugerencias: [] }
   const primera = ws[0]
   const encontrados = indice.lista.filter((x) => ws.every((w) => x.texto.includes(w)))
-  encontrados.sort((a, b) => Number(b.texto.startsWith(primera)) - Number(a.texto.startsWith(primera)) || a.p.nombre.localeCompare(b.p.nombre))
+  // Números: primero los códigos que terminan en lo escrito (los últimos dígitos de la etiqueta).
+  const fin = /^\d+$/.test(t) ? (x: { p: ProductoLocal }) => Number(x.p.codigo.endsWith(t) || x.p.codigo.slice(0, -1).endsWith(t)) : () => 0
+  encontrados.sort((a, b) => fin(b) - fin(a) || Number(b.texto.startsWith(primera)) - Number(a.texto.startsWith(primera)) || a.p.nombre.localeCompare(b.p.nombre))
   return { sugerencias: encontrados.slice(0, 8).map((x) => x.p) }
 }
 
