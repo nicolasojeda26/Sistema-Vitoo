@@ -1,13 +1,15 @@
 'use client'
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import Link from 'next/link'
 import JsBarcode from 'jsbarcode'
 import { Aviso, Boton, Campo, Input, Select, Tarjeta, TituloTarjeta, tablaCls as t } from '@/components/ui'
 import { esEan13 } from '@/lib/codigos'
 import { formatoEntero, formatoPesos } from '@/lib/formato'
 import { buscarProducto, type ProductoLinea } from '../mercaderia/actions'
 
-export type LineaEtiqueta = { id: number; codigo: string; nombre: string; precio: number; cantidad: number }
+/** `articulo` y `variante` (talle y color): si están, la etiqueta muestra el nombre del artículo y abajo el talle. */
+export type LineaEtiqueta = { id: number; codigo: string; nombre: string; precio: number; cantidad: number; articulo?: string | null; variante?: string | null }
 
 const FORMATOS = {
   a4: { nombre: 'Hoja A4 · 3 × 8 (70 × 37 mm)', pagina: 'A4', ancho: 70, alto: 37, columnas: 3, margen: '4mm 0' },
@@ -35,10 +37,20 @@ function CodigoBarras({ codigo, alto }: { codigo: string; alto: number }) {
   return <svg ref={ref} className="mx-auto block max-w-full" />
 }
 
-export function Etiquetas({ iniciales }: { iniciales: LineaEtiqueta[] }) {
+export function Etiquetas({
+  iniciales,
+  categoriasWeb = [],
+  webCargada = null,
+}: {
+  iniciales: LineaEtiqueta[]
+  categoriasWeb?: { id: number; nombre: string; n: number }[]
+  /** Categoría de la web cargada (0 = todas), o null si no se cargó la web. */
+  webCargada?: number | null
+}) {
   const [lineas, setLineas] = useState<LineaEtiqueta[]>(iniciales)
   const [formato, setFormato] = useState<Formato>('a4')
-  const [conPrecio, setConPrecio] = useState(true)
+  const [conPrecio, setConPrecio] = useState(false)
+  const [categoria, setCategoria] = useState(String(webCargada ?? 0))
   const [busqueda, setBusqueda] = useState('')
   const [sugerencias, setSugerencias] = useState<ProductoLinea[]>([])
   const [aviso, setAviso] = useState<string | null>(null)
@@ -73,6 +85,31 @@ export function Etiquetas({ iniciales }: { iniciales: LineaEtiqueta[] }) {
       <style>{`@media print { @page { size: ${f.pagina}; margin: ${f.margen}; } }`}</style>
 
       <div className="grid gap-5 print:hidden lg:grid-cols-[1fr_320px]">
+        <div className="space-y-5">
+        {categoriasWeb.length > 0 && (
+          <Tarjeta className="p-5">
+            <p className="font-semibold">Productos de la web</p>
+            <p className="mt-0.5 text-sm text-tinta-suave">Una etiqueta por cada talle (o una por unidad, si ya hay stock cargado).</p>
+            <div className="mt-3 flex flex-wrap items-end gap-2">
+              <Campo etiqueta="Categoría" className="min-w-48 flex-1">
+                <Select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+                  <option value="0">Todas ({formatoEntero(categoriasWeb.reduce((a, c) => a + c.n, 0))})</option>
+                  {categoriasWeb.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre} ({formatoEntero(c.n)})
+                    </option>
+                  ))}
+                </Select>
+              </Campo>
+              <Link
+                href={`/etiquetas?web=1${categoria !== '0' ? `&categoria=${categoria}` : ''}`}
+                className="inline-flex h-11 items-center rounded-xl bg-marca px-5 text-sm font-semibold text-white hover:bg-marca-oscura"
+              >
+                Cargar etiquetas
+              </Link>
+            </div>
+          </Tarjeta>
+        )}
         <Tarjeta className="overflow-hidden">
           <div className="relative border-b border-linea p-5">
             <Input
@@ -147,7 +184,15 @@ export function Etiquetas({ iniciales }: { iniciales: LineaEtiqueta[] }) {
               </tbody>
             </table>
           )}
+          {lineas.length > 0 && (
+            <div className="border-t border-linea px-5 py-3 text-right">
+              <button onClick={() => setLineas([])} className="text-sm font-medium text-apagado hover:text-error">
+                Vaciar lista
+              </button>
+            </div>
+          )}
         </Tarjeta>
+        </div>
 
         <div>
           <Tarjeta>
@@ -188,8 +233,9 @@ export function Etiquetas({ iniciales }: { iniciales: LineaEtiqueta[] }) {
                 className="flex flex-col items-center justify-center overflow-hidden px-[3mm] text-center text-black"
                 style={{ width: `${f.ancho}mm`, height: `${f.alto}mm`, breakInside: 'avoid', outline: '0.2mm dashed #ddd' }}
               >
-                <p className="line-clamp-2 w-full text-[9pt] leading-tight">{l.nombre}</p>
-                {conPrecio && <p className="text-[12pt] font-bold leading-tight">{formatoPesos(l.precio)}</p>}
+                <p className={`line-clamp-2 w-full font-semibold leading-tight ${formato === 'termica' ? 'text-[8pt]' : 'text-[9.5pt]'}`}>{l.articulo ?? l.nombre}</p>
+                {l.articulo && l.variante && <p className={`font-bold leading-tight ${formato === 'termica' ? 'text-[8.5pt]' : 'text-[10pt]'}`}>{l.variante}</p>}
+                {conPrecio && <p className="text-[11pt] font-bold leading-tight">{formatoPesos(l.precio)}</p>}
                 <CodigoBarras codigo={l.codigo} alto={formato === 'termica' ? 26 : 34} />
               </div>
             ))}
